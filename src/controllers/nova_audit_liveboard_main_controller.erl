@@ -127,7 +127,7 @@ parse_time(Bin) ->
     end.
 
 parse_iso8601(Bin) ->
-    Str = unicode:characters_to_list(Bin),
+    Str = binary_to_list(Bin),
     {Date, Time} =
         case string:split(Str, "T") of
             [D] -> {D, "00:00:00"};
