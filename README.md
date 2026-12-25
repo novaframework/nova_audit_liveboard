@@ -66,7 +66,8 @@ rebar3 nova new my_audit_browser    # or use this repo as a starting point
 rebar3 shell
 ```
 
-The default router exposes `/audit/:log_name` at `http://localhost:8080`.
+The default router exposes `/audit/:log_name`, and `/audit` for the
+configured `default_log`, at `http://localhost:8080`.
 
 ## Security
 
