@@ -13,9 +13,11 @@ Renders a filterable, paginated table of audit events from a configured
 -doc """
 Render the audit panel for one `nova_audit` log.
 
-The log name comes from the `log_name` path binding, converted to an atom, or
-from the `default_log` app env when the route has no such binding; with
-neither, the request crashes with `no_log_configured`. Query string
+The log name comes from the `log_name` path binding, or from the
+`default_log` app env when the route has no such binding; with neither, the
+request crashes with `no_log_configured`. A bound name must match a log
+configured under the `nova_audit` `logs` app env; any other name gets a 404
+and never creates an atom. Query string
 parameters `actor_id`, `action`, `target_id`, `target_type`, `request_id`,
 `outcome` (`success` or `failure`), `since`, `until` and `cursor` become the
 filter and query options for `nova_audit:query/3`; empty or unparseable
@@ -27,9 +29,14 @@ Returns `{ok, Vars}` for the controller's template, with the formatted
 events, the current filter values, a `next_url` for the next page, and the
 query error, if any, formatted as a binary.
 """.
--spec index(cowboy_req:req()) -> {ok, [{atom(), term()}]}.
+-spec index(cowboy_req:req()) -> {ok, [{atom(), term()}]} | {status, 404}.
 index(Req) ->
-    LogName = log_name_from(Req),
+    case log_name_from(Req) of
+        {ok, LogName} -> render(LogName, Req);
+        not_found -> {status, 404}
+    end.
+
+render(LogName, Req) ->
     Qs = cowboy_req:parse_qs(Req),
     Filter = build_filter(Qs),
     QueryOpts = build_query_opts(Qs),
@@ -78,10 +85,17 @@ log_name_from(Req) ->
         undefined ->
             case application:get_env(nova_audit_liveboard, default_log, undefined) of
                 undefined -> error(no_log_configured);
-                D -> D
+                D -> {ok, D}
             end;
         Bin when is_binary(Bin) ->
-            binary_to_atom(Bin)
+            configured_log(Bin)
+    end.
+
+configured_log(Bin) ->
+    Logs = maps:keys(application:get_env(nova_audit, logs, #{})),
+    case [L || L <- Logs, is_atom(L), atom_to_binary(L) =:= Bin] of
+        [L | _] -> {ok, L};
+        [] -> not_found
     end.
 
 build_filter(Qs) ->
