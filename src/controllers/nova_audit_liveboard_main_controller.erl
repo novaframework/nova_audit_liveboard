@@ -10,6 +10,24 @@ Renders a filterable, paginated table of audit events from a configured
 
 -define(DEFAULT_PAGE_SIZE, 50).
 
+-doc """
+Render the audit panel for one `nova_audit` log.
+
+The log name comes from the `log_name` path binding, converted to an atom, or
+from the `default_log` app env when the route has no such binding; with
+neither, the request crashes with `no_log_configured`. Query string
+parameters `actor_id`, `action`, `target_id`, `target_type`, `request_id`,
+`outcome` (`success` or `failure`), `since`, `until` and `cursor` become the
+filter and query options for `nova_audit:query/3`; empty or unparseable
+values are ignored. `since` and `until` take microseconds since the epoch or
+an ISO 8601 UTC date or date-time. The page size is the `page_size` app env,
+default 50.
+
+Returns `{ok, Vars}` for the controller's template, with the formatted
+events, the current filter values, a `next_url` for the next page, and the
+query error, if any, formatted as a binary.
+""".
+-spec index(cowboy_req:req()) -> {ok, [{atom(), term()}]}.
 index(Req) ->
     LogName = log_name_from(Req),
     Qs = cowboy_req:parse_qs(Req),
