@@ -1,4 +1,5 @@
 -module(nova_audit_liveboard_app).
+-moduledoc false.
 -behaviour(application).
 
 -export([start/2, stop/1]).

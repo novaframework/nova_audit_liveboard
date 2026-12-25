@@ -32,6 +32,12 @@ hit `/audit/<log_name>`.
 
 -export([routes/1]).
 
+-doc """
+Routes for standalone use: `GET /audit/:log_name` handled by
+`nova_audit_liveboard_main_controller:index/1`, and `GET /heartbeat`, which
+answers 200. Both are mounted without security for every environment.
+""".
+-spec routes(atom()) -> [map()].
 routes(_Environment) ->
     [
         #{
